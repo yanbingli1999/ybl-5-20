@@ -80,4 +80,24 @@ router.delete('/:id', async (req: Request, res: Response) => {
   }
 });
 
+router.post('/batch-delete', async (req: Request, res: Response) => {
+  try {
+    const { ids } = req.body as { ids: string[] };
+    if (!Array.isArray(ids)) {
+      return res.status(400).json({ success: false, error: 'Invalid ids format' });
+    }
+    
+    const results = [];
+    for (const id of ids) {
+      const filePath = fileService.getPath('experiments', `${id}.json`);
+      const deleted = await fileService.deleteFile(filePath);
+      results.push({ id, deleted });
+    }
+    
+    res.json({ success: true, data: results });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to batch delete experiments' });
+  }
+});
+
 export default router;

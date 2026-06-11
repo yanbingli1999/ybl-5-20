@@ -66,6 +66,11 @@ export const experimentsApi = {
     request<void>(`/experiments/${id}`, {
       method: 'DELETE',
     }),
+  batchDelete: (ids: string[]) =>
+    request<{ id: string; deleted: boolean }[]>('/experiments/batch-delete', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
 };
 
 export const snapshotsApi = {
@@ -92,6 +97,11 @@ export const favoritesApi = {
   delete: (id: string) =>
     request<void>(`/favorites/${id}`, {
       method: 'DELETE',
+    }),
+  batchCreate: (results: ExperimentResult[]) =>
+    request<{ created: ExperimentResult[]; skipped: string[] }>('/favorites/batch-create', {
+      method: 'POST',
+      body: JSON.stringify({ results }),
     }),
 };
 

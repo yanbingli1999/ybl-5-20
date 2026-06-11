@@ -48,4 +48,30 @@ router.delete('/:id', async (req: Request, res: Response) => {
   }
 });
 
+router.post('/batch-create', async (req: Request, res: Response) => {
+  try {
+    const { results } = req.body as { results: ExperimentResult[] };
+    if (!Array.isArray(results)) {
+      return res.status(400).json({ success: false, error: 'Invalid results format' });
+    }
+    
+    const created: ExperimentResult[] = [];
+    const skipped: string[] = [];
+    
+    for (const result of results) {
+      const filePath = fileService.getPath('favorites', `${result.id}.json`);
+      if (await fileService.fileExists(filePath)) {
+        skipped.push(result.id);
+        continue;
+      }
+      await fileService.writeJsonFile(filePath, result);
+      created.push(result);
+    }
+    
+    res.json({ success: true, data: { created, skipped } });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to batch create favorites' });
+  }
+});
+
 export default router;
