@@ -195,7 +195,7 @@ export const ExperimentPanel: React.FC = () => {
     }
   };
 
-  const handleBatchExport = () => {
+  const handleBatchExport = async () => {
     if (selectedIds.size === 0) return;
 
     const getMaterialName = (materialId: string) => {
@@ -207,9 +207,24 @@ export const ExperimentPanel: React.FC = () => {
       ? experiments.filter(exp => selectedIds.has(exp.id))
       : favorites.filter(fav => selectedIds.has(fav.id));
 
+    const snapshotCountMap = new Map<string, number>();
+    if (activeTab === 'experiments') {
+      const fetches = selectedItems.map(async (exp) => {
+        try {
+          const snaps = await api.snapshots.getByExperiment(exp.id);
+          snapshotCountMap.set(exp.id, snaps.length);
+        } catch {
+          snapshotCountMap.set(exp.id, 0);
+        }
+      });
+      await Promise.all(fetches);
+    }
+
     const exportData = selectedItems.map(item => {
       const config = activeTab === 'experiments' ? (item as ExperimentConfig) : (item as ExperimentResult).config;
-      const snapshots = activeTab === 'experiments' ? 0 : (item as ExperimentResult).snapshots.length;
+      const snapshots = activeTab === 'experiments'
+        ? (snapshotCountMap.get((item as ExperimentConfig).id) ?? 0)
+        : (item as ExperimentResult).snapshots.length;
 
       return {
         name: config.name,
